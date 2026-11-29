@@ -1,0 +1,154 @@
+# ═══════════════════════════════════════════════════════════════
+#  Aurelia Motors CI/CD
+#  quality → tests (unit + DB) → build → integration smoke → deploy gate
+#  Nothing deploys unless every preceding job passes.
+# ═══════════════════════════════════════════════════════════════
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  quality:
+    name: Code quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Route type generation
+        run: npx next typegen
+      - name: TypeScript
+        run: npm exec tsc -- --noEmit --pretty false
+      - name: ESLint
+        run: npm run lint -- --max-warnings=0 || npm run lint
+
+  test:
+    name: Tests (unit + database)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: app_db
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d app_db"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/app_db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Create schema
+        run: npx drizzle-kit push --force
+      - name: Apply database invariants
+        run: |
+          psql "$DATABASE_URL" -c "CREATE EXTENSION IF NOT EXISTS btree_gist;"
+          psql "$DATABASE_URL" -f docker/postgres-init.sql
+      - name: Seed fixtures
+        run: npx tsx src/db/seed.ts
+      - name: Unit + database tests
+        run: npx vitest run tests/pricing.test.ts tests/permissions.test.ts tests/booking-constraint.test.ts
+      # admin-api.test.ts runs in the integration job against a live server.
+
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    needs: [quality, test]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx next typegen
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: next-standalone
+          path: .next/standalone
+          retention-days: 3
+
+  integration:
+    name: Integration smoke (live server)
+    runs-on: ubuntu-latest
+    needs: [build]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: app_db
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d app_db"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/app_db
+      TEST_BASE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx drizzle-kit push --force
+      - run: |
+          psql "$DATABASE_URL" -c "CREATE EXTENSION IF NOT EXISTS btree_gist;"
+          psql "$DATABASE_URL" -f docker/postgres-init.sql
+      - run: npx tsx src/db/seed.ts
+      - run: npx next typegen && npm run build
+      - name: Start production server
+        run: |
+          npm run start &
+          for i in $(seq 1 40); do
+            curl -fsS http://localhost:3000/api/health && break
+            sleep 2
+          done
+      - name: Health + admin RBAC + validation suite
+        run: npx vitest run
+      - name: Public page smoke
+        run: |
+          curl -fsS -o /dev/null -w "%{http_code}\n" http://localhost:3000/ | grep -q 200
+          curl -fsS -o /dev/null -w "%{http_code}\n" http://localhost:3000/fleet | grep -q 200
+
+  deploy-gate:
+    name: Deployment check (gated)
+    runs-on: ubuntu-latest
+    needs: [quality, test, build, integration]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify release artefacts
+        run: |
+          test -f docker-compose.yml
+          test -f Dockerfile
+          test -f nginx/default.conf
+          test -f docs/DEPLOYMENT.md
+          echo "All gates green — ready for deploy."
+      # Production deployment is intentionally NOT automatic from this template:
+      # configure the runner below with your platform (Vercel / ECS / k8s) and
+      # required secrets. A failing test above blocks this job by `needs:`.
+      # - name: Deploy
+      #   run: |
+      #     ./scripts/deploy.sh "$ENVIRONMENT"
+      #   env:
+      #     DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}

@@ -1,0 +1,11 @@
+# Development image — hot reload, no build step, non-root.
+FROM node:22-alpine
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1 NODE_ENV=development
+RUN addgroup -S aurelia && adduser -S aurelia -G aurelia
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY --chown=aurelia:aurelia . .
+USER aurelia
+EXPOSE 3000
+CMD ["npm", "run", "dev"]

@@ -1,0 +1,290 @@
+@import "tailwindcss";
+
+/* ══════════════════════════════════════════════════════════════
+   AURELIA MOTORS — OFFICIAL ART-DIRECTION PALETTE
+   Obsidian Black  #09090B  · dominant background
+   Carbon Grey     #141417  · cards, panels, dropdowns, surfaces
+   Brushed Steel   #27272A  · subtle borders & separators
+   Champagne Gold  #D4AF37  · primary accent / action
+   Amber Copper    #B87333  · hover states, exclusive badges (sparingly)
+   Alabaster White #F4F4F5  · primary text
+   Titanium Grey   #A1A1AA  · secondary text, technical labels
+   ══════════════════════════════════════════════════════════════ */
+@theme {
+  --color-obsidian: #09090b;
+  --color-carbon: #141417;
+  --color-steel: #27272a;
+  --color-champagne: #d4af37;
+  --color-champagne-2: #e8c765;
+  --color-copper: #b87333;
+  --color-copper-2: #d08a45;
+  --color-alabaster: #f4f4f5;
+  --color-titanium: #a1a1aa;
+
+  /* Semantic aliases — mapped onto the official palette so every
+     surface, text and status token resolves to an approved colour. */
+  --color-paper: #09090b;
+  --color-ink: #f4f4f5;
+  --color-ivory: #f4f4f5;
+  --color-graphite: #141417;
+  --color-graphite-2: #27272a;
+  --color-pine: #5da98a; /* status green, contrast-verified on Obsidian */
+
+  --font-display: "Fraunces", "Georgia", serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Layout */
+  --maxw: 80rem;
+  --maxw-prose: 46rem;
+  --maxw-form: 32rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --shadow-card: 0 18px 40px -28px rgba(0, 0, 0, 0.8);
+  --shadow-lift: 0 32px 64px -32px rgba(0, 0, 0, 0.85);
+  --shadow-gold: 0 16px 40px -24px rgba(212, 175, 55, 0.35);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 150ms;
+  --dur-base: 300ms;
+  --dur-slow: 700ms;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: #09090b;
+}
+
+body {
+  background: #09090b;
+}
+
+::selection {
+  background: var(--color-champagne);
+  color: var(--color-obsidian);
+}
+
+/* Visible, consistent focus for keyboard users */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-champagne);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ── Primitives ─────────────────────────────────────────────── */
+.input {
+  display: block;
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-steel);
+  background: color-mix(in srgb, var(--color-carbon) 88%, transparent);
+  padding: 0.65rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--color-alabaster);
+  backdrop-filter: blur(10px);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.input::placeholder {
+  color: color-mix(in srgb, var(--color-titanium) 75%, transparent);
+}
+.input:focus {
+  outline: none;
+  border-color: var(--color-champagne);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-champagne) 28%, transparent);
+}
+.input:disabled {
+  opacity: 0.55;
+}
+.input-dark {
+  border-color: var(--color-steel);
+  background: color-mix(in srgb, var(--color-carbon) 88%, transparent);
+  color: var(--color-alabaster);
+}
+.input-dark::placeholder {
+  color: color-mix(in srgb, var(--color-titanium) 75%, transparent);
+}
+
+.label {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-titanium);
+  margin-bottom: 0.35rem;
+}
+.label-dark {
+  color: var(--color-titanium);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border-radius: 0.5rem;
+  transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out), transform 0.15s var(--ease-out), box-shadow 0.2s;
+  cursor: pointer;
+  text-decoration: none;
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+/* Primary action — Champagne Gold */
+.btn-primary {
+  background: var(--color-champagne);
+  color: var(--color-obsidian);
+  border: 1px solid var(--color-champagne);
+  padding: 0.75rem 1.6rem;
+}
+.btn-primary:hover {
+  background: var(--color-champagne-2);
+  border-color: var(--color-champagne-2);
+  box-shadow: var(--shadow-gold);
+}
+.btn-gold {
+  background: var(--color-champagne);
+  color: var(--color-obsidian);
+  border: 1px solid var(--color-champagne);
+  padding: 0.75rem 1.6rem;
+}
+.btn-gold:hover {
+  background: var(--color-champagne-2);
+  border-color: var(--color-champagne-2);
+  box-shadow: var(--shadow-gold);
+}
+/* Secondary — ghost on dark */
+.btn-ghost {
+  color: var(--color-alabaster);
+  border: 1px solid var(--color-steel);
+  padding: 0.7rem 1.4rem;
+  background: color-mix(in srgb, var(--color-carbon) 60%, transparent);
+}
+.btn-ghost:hover {
+  border-color: var(--color-copper);
+  color: var(--color-copper-2);
+}
+/* Secondary — outline on dark */
+.btn-outline {
+  color: var(--color-alabaster);
+  border: 1px solid var(--color-steel);
+  padding: 0.7rem 1.4rem;
+  background: transparent;
+}
+.btn-outline:hover {
+  border-color: var(--color-copper);
+  color: var(--color-copper-2);
+}
+
+.eyebrow {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--color-champagne);
+}
+
+/* Cards & surfaces — Carbon Grey with Brushed Steel hairlines */
+.card-line {
+  border: 1px solid var(--color-steel);
+  background: var(--color-carbon);
+  border-radius: 0.75rem;
+}
+
+/* Translucent Carbon surface — booking panels, floating overlays */
+.glass {
+  background: color-mix(in srgb, var(--color-carbon) 80%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--color-steel);
+}
+
+.hairline {
+  border-color: var(--color-steel);
+}
+
+/* Subtle film grain for dark sections */
+.grain {
+  position: relative;
+}
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px;
+}
+
+/* Tables — dark surfaces */
+.table-base {
+  width: 100%;
+  font-size: 0.85rem;
+  border-collapse: collapse;
+  color: var(--color-alabaster);
+}
+.table-base thead th {
+  text-align: left;
+  font-size: 0.65rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-titanium);
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--color-steel);
+}
+.table-base tbody td {
+  padding: 0.7rem 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-steel) 60%, transparent);
+  vertical-align: middle;
+}
+.table-base tbody tr:hover {
+  background: color-mix(in srgb, var(--color-champagne) 7%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Print — readable documents regardless of the dark UI */
+@media print {
+  header,
+  footer,
+  nav,
+  aside {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  body * {
+    color: #111 !important;
+    background: transparent !important;
+    border-color: #ccc !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+}
