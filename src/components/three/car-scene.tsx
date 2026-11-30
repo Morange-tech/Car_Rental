@@ -32,21 +32,21 @@ export const PAINTS: PaintFinish[] = [
   { id: "titanium", label: "Satin Titanium Grey", color: "#383C42", metalness: 0.65, roughness: 0.55, clearcoat: 0.2, clearcoatRoughness: 0.6, envMapIntensity: 1.0 },
 ];
 
-
 /* ── Device tier & motion-preference hooks ────────────────────────────────
-   Plain useState + useEffect instead of useSyncExternalStore: the snapshot
-   getters below are fine in isolation, but pairing them with
-   useSyncExternalStore in this tree was triggering React's
-   "getSnapshot should be cached" infinite-loop guard, which cascaded into
-   a "Maximum update depth exceeded" in the parent HeroSection. A plain
-   state hook sidesteps that failure mode entirely while keeping the same
-   SSR-safe default (HIGH_TIER / not-reduced) on first paint.
+   Explicit DeviceTier interface so LOW_TIER and HIGH_TIER share numeric types
+   rather than incompatible number literals.
    ══════════════════════════════════════════════════════════════════════ */
 
-const LOW_TIER = Object.freeze({ dprMax: 1.35, shadowBlur: 3.2, shadowRes: 256 });
-const HIGH_TIER = Object.freeze({ dprMax: 2, shadowBlur: 1, shadowRes: 512 });
+interface DeviceTier {
+  dprMax: number;
+  shadowBlur: number;
+  shadowRes: number;
+}
 
-function computeTier() {
+const LOW_TIER: DeviceTier = Object.freeze({ dprMax: 1.35, shadowBlur: 3.2, shadowRes: 256 });
+const HIGH_TIER: DeviceTier = Object.freeze({ dprMax: 2, shadowBlur: 1, shadowRes: 512 });
+
+function computeTier(): DeviceTier {
   if (typeof window === "undefined") return HIGH_TIER;
   const mobile = window.innerWidth < 768;
   const lowPower = (navigator.hardwareConcurrency ?? 8) <= 4;
@@ -54,8 +54,8 @@ function computeTier() {
 }
 
 /** Device tier — caps pixel ratio and shadow quality on modest hardware. */
-function useDeviceTier() {
-  const [tier, setTier] = useState(HIGH_TIER);
+function useDeviceTier(): DeviceTier {
+  const [tier, setTier] = useState<DeviceTier>(HIGH_TIER);
 
   useEffect(() => {
     setTier(computeTier());
@@ -197,7 +197,7 @@ function Car({ finish, reduced }: { finish: PaintFinish; reduced: boolean }) {
         </mesh>
       ))}
 
-      {/* Headlights — restrained emissive blades (no bloom, no blowout) */}
+      {/* Headlights */}
       {[0.52, -0.52].map((z) => (
         <mesh key={z} position={[2.325, 0.435, z]} rotation={[0, z > 0 ? -0.28 : 0.28, 0]}>
           <boxGeometry args={[0.05, 0.045, 0.42]} />
@@ -309,31 +309,27 @@ export function CarScene({ paint, onCreated }: { paint: string; onCreated?: () =
       >
         <fog attach="fog" args={["#09090b", 12, 26]} />
 
-        {/* Studio rig — key, cool rim, warm rim, soft ambient bounce */}
+        {/* Studio rig */}
         <hemisphereLight args={["#c9d2de", "#0a0a0c", 0.35]} />
         <directionalLight position={[5, 6.5, 4]} intensity={0.95} color="#fff4e0" />
         <spotLight position={[-6.5, 3.4, -5]} angle={0.55} penumbra={1} intensity={190} color="#8fb0cc" />
         <spotLight position={[5.5, 2.2, -6]} angle={0.6} penumbra={1} intensity={120} color="#e8c884" />
 
-        {/* Procedural studio environment — no external HDR dependency */}
+        {/* Procedural studio environment */}
         <Environment resolution={256} frames={1}>
           <color attach="background" args={["#09090b"]} />
-          {/* Overhead softbox — the long highlight that reads as automotive */}
           <Lightformer form="rect" intensity={3.4} position={[0, 5, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[7, 7, 1]} color="#fff6e8" />
-          {/* Champagne warm strip */}
           <Lightformer form="rect" intensity={1.3} position={[-5, 1.5, -1]} rotation={[0, Math.PI / 2, 0]} scale={[6, 1.3, 1]} color="#D4AF37" />
-          {/* Cool side fill */}
           <Lightformer form="rect" intensity={1.6} position={[5, 1.6, 1]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 1.2, 1]} color="#dfe9f5" />
-          {/* Rear rim strip */}
           <Lightformer form="rect" intensity={1.0} position={[0, 2.2, 6]} rotation={[0, Math.PI, 0]} scale={[8, 0.9, 1]} color="#ffffff" />
         </Environment>
 
-        {/* Showroom floor — low-gloss, deep */}
+        {/* Showroom floor */}
         <mesh position={[0, -0.015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <circleGeometry args={[7, 48]} />
           <meshStandardMaterial color="#0a0a0c" roughness={0.55} metalness={0.3} envMapIntensity={0.55} />
         </mesh>
-        {/* Champagne stage ring */}
+        {/* Stage ring */}
         <mesh position={[0, 0.001, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[3.56, 3.585, 64]} />
           <meshBasicMaterial color="#D4AF37" toneMapped={false} transparent opacity={0.85} />
