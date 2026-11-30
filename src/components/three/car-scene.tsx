@@ -1,15 +1,13 @@
 "use client";
 
-import { Component, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { ContactShadows, Environment, Float, Lightformer, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 
 /* ══════════════════════════════════════════════════════════════
    AUTOMOTIVE PAINT MATERIAL SYSTEM
-   MeshPhysicalMaterial presets. Parameters are initial values —
-   each finish is tuned against the studio environment so highlights
-   roll off cleanly instead of blowing out.
+   MeshPhysicalMaterial presets.
    ══════════════════════════════════════════════════════════════ */
 export interface PaintFinish {
   id: string;
@@ -19,7 +17,6 @@ export interface PaintFinish {
   roughness: number;
   clearcoat: number;
   clearcoatRoughness: number;
-  /** Per-finish environment response — metallic finishes pull more from the rig. */
   envMapIntensity: number;
 }
 
@@ -32,11 +29,7 @@ export const PAINTS: PaintFinish[] = [
   { id: "titanium", label: "Satin Titanium Grey", color: "#383C42", metalness: 0.65, roughness: 0.55, clearcoat: 0.2, clearcoatRoughness: 0.6, envMapIntensity: 1.0 },
 ];
 
-/* ── Device tier & motion-preference hooks ────────────────────────────────
-   Explicit DeviceTier interface so LOW_TIER and HIGH_TIER share numeric types
-   rather than incompatible number literals.
-   ══════════════════════════════════════════════════════════════════════ */
-
+/* ── Device tier & motion-preference hooks ──────────────────────────────── */
 interface DeviceTier {
   dprMax: number;
   shadowBlur: number;
@@ -87,10 +80,10 @@ function useBodyGeometry() {
     const s = new THREE.Shape();
     s.moveTo(-2.3, 0.3);
     s.lineTo(-2.36, 0.5);
-    s.quadraticCurveTo(-2.41, 0.76, -2.02, 0.775); // ducktail lip
-    s.quadraticCurveTo(-1.28, 0.68, -0.35, 0.63); // rear deck → beltline
-    s.quadraticCurveTo(0.72, 0.588, 1.42, 0.555); // waist to hood
-    s.quadraticCurveTo(2.16, 0.5, 2.33, 0.43); // falling nose
+    s.quadraticCurveTo(-2.41, 0.76, -2.02, 0.775);
+    s.quadraticCurveTo(-1.28, 0.68, -0.35, 0.63);
+    s.quadraticCurveTo(0.72, 0.588, 1.42, 0.555);
+    s.quadraticCurveTo(2.16, 0.5, 2.33, 0.43);
     s.lineTo(2.36, 0.3);
     s.closePath();
     const g = new THREE.ExtrudeGeometry(s, {
@@ -111,8 +104,8 @@ function useGlasshouseGeometry() {
   return useMemo(() => {
     const c = new THREE.Shape();
     c.moveTo(-1.26, 0.68);
-    c.bezierCurveTo(-1.0, 0.75, -0.7, 0.97, -0.27, 1.028); // rear glass → roof
-    c.bezierCurveTo(0.13, 1.068, 0.46, 0.93, 0.8, 0.715); // roof → windshield base
+    c.bezierCurveTo(-1.0, 0.75, -0.7, 0.97, -0.27, 1.028);
+    c.bezierCurveTo(0.13, 1.068, 0.46, 0.93, 0.8, 0.715);
     c.closePath();
     const g = new THREE.ExtrudeGeometry(c, {
       depth: 1.18,
@@ -143,7 +136,6 @@ function Wheel({ x, z }: { x: number; z: number }) {
         <cylinderGeometry args={[0.12, 0.12, 0.282, 20]} />
         <meshStandardMaterial color="#141519" metalness={0.85} roughness={0.45} />
       </mesh>
-      {/* Champagne centre cap */}
       <mesh rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[0.045, 0.045, 0.29, 16]} />
         <meshStandardMaterial color="#D4AF37" metalness={1} roughness={0.28} />
@@ -158,7 +150,6 @@ function Car({ finish, reduced }: { finish: PaintFinish; reduced: boolean }) {
 
   const car = (
     <group position={[0, 0.02, 0]}>
-      {/* Body — automotive paint */}
       <mesh geometry={bodyGeo}>
         <meshPhysicalMaterial
           color={finish.color}
@@ -169,7 +160,6 @@ function Car({ finish, reduced }: { finish: PaintFinish; reduced: boolean }) {
           envMapIntensity={finish.envMapIntensity}
         />
       </mesh>
-      {/* Glass canopy */}
       <mesh geometry={glassGeo}>
         <meshPhysicalMaterial
           color="#07080b"
@@ -181,7 +171,6 @@ function Car({ finish, reduced }: { finish: PaintFinish; reduced: boolean }) {
         />
       </mesh>
 
-      {/* Splitter, diffuser, skirts — satin trim */}
       <mesh position={[2.28, 0.235, 0]}>
         <boxGeometry args={[0.34, 0.05, 1.62]} />
         <meshStandardMaterial color="#0c0c0e" roughness={0.55} metalness={0.55} />
@@ -197,7 +186,6 @@ function Car({ finish, reduced }: { finish: PaintFinish; reduced: boolean }) {
         </mesh>
       ))}
 
-      {/* Headlights */}
       {[0.52, -0.52].map((z) => (
         <mesh key={z} position={[2.325, 0.435, z]} rotation={[0, z > 0 ? -0.28 : 0.28, 0]}>
           <boxGeometry args={[0.05, 0.045, 0.42]} />
@@ -211,13 +199,11 @@ function Car({ finish, reduced }: { finish: PaintFinish; reduced: boolean }) {
         </mesh>
       ))}
 
-      {/* Tail light bar */}
       <mesh position={[-2.415, 0.585, 0]}>
         <boxGeometry args={[0.03, 0.035, 1.5]} />
         <meshStandardMaterial color="#ff2418" emissive="#ff1e12" emissiveIntensity={1.7} toneMapped={false} />
       </mesh>
 
-      {/* Ducktail blade — body colour */}
       <mesh position={[-2.12, 0.795, 0]}>
         <boxGeometry args={[0.3, 0.02, 1.35]} />
         <meshPhysicalMaterial
@@ -230,7 +216,6 @@ function Car({ finish, reduced }: { finish: PaintFinish; reduced: boolean }) {
         />
       </mesh>
 
-      {/* Mirrors */}
       {[1, -1].map((side) => (
         <group key={side} position={[0.62, 0.76, side * 0.98]}>
           <mesh position={[0, 0, side * -0.06]}>
@@ -309,43 +294,46 @@ export function CarScene({ paint, onCreated }: { paint: string; onCreated?: () =
       >
         <fog attach="fog" args={["#09090b", 12, 26]} />
 
-        {/* Studio rig */}
+        {/* Studio rig lights */}
         <hemisphereLight args={["#c9d2de", "#0a0a0c", 0.35]} />
         <directionalLight position={[5, 6.5, 4]} intensity={0.95} color="#fff4e0" />
         <spotLight position={[-6.5, 3.4, -5]} angle={0.55} penumbra={1} intensity={190} color="#8fb0cc" />
         <spotLight position={[5.5, 2.2, -6]} angle={0.6} penumbra={1} intensity={120} color="#e8c884" />
 
-        {/* Procedural studio environment */}
-        <Environment resolution={256} frames={1}>
-          <color attach="background" args={["#09090b"]} />
-          <Lightformer form="rect" intensity={3.4} position={[0, 5, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[7, 7, 1]} color="#fff6e8" />
-          <Lightformer form="rect" intensity={1.3} position={[-5, 1.5, -1]} rotation={[0, Math.PI / 2, 0]} scale={[6, 1.3, 1]} color="#D4AF37" />
-          <Lightformer form="rect" intensity={1.6} position={[5, 1.6, 1]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 1.2, 1]} color="#dfe9f5" />
-          <Lightformer form="rect" intensity={1.0} position={[0, 2.2, 6]} rotation={[0, Math.PI, 0]} scale={[8, 0.9, 1]} color="#ffffff" />
-        </Environment>
+        {/* Suspense boundary for async Drei environment & textures */}
+        <Suspense fallback={null}>
+          <Environment resolution={256} frames={1}>
+            <color attach="background" args={["#09090b"]} />
+            <Lightformer form="rect" intensity={3.4} position={[0, 5, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[7, 7, 1]} color="#fff6e8" />
+            <Lightformer form="rect" intensity={1.3} position={[-5, 1.5, -1]} rotation={[0, Math.PI / 2, 0]} scale={[6, 1.3, 1]} color="#D4AF37" />
+            <Lightformer form="rect" intensity={1.6} position={[5, 1.6, 1]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 1.2, 1]} color="#dfe9f5" />
+            <Lightformer form="rect" intensity={1.0} position={[0, 2.2, 6]} rotation={[0, Math.PI, 0]} scale={[8, 0.9, 1]} color="#ffffff" />
+          </Environment>
 
-        {/* Showroom floor */}
-        <mesh position={[0, -0.015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[7, 48]} />
-          <meshStandardMaterial color="#0a0a0c" roughness={0.55} metalness={0.3} envMapIntensity={0.55} />
-        </mesh>
-        {/* Stage ring */}
-        <mesh position={[0, 0.001, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[3.56, 3.585, 64]} />
-          <meshBasicMaterial color="#D4AF37" toneMapped={false} transparent opacity={0.85} />
-        </mesh>
+          {/* Showroom floor */}
+          <mesh position={[0, -0.015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[7, 48]} />
+            <meshStandardMaterial color="#0a0a0c" roughness={0.55} metalness={0.3} envMapIntensity={0.55} />
+          </mesh>
 
-        <ContactShadows
-          position={[0, 0, 0]}
-          opacity={0.62}
-          scale={13}
-          blur={tier.shadowBlur}
-          resolution={tier.shadowRes}
-          far={2.2}
-          color="#000000"
-        />
+          {/* Champagne stage ring */}
+          <mesh position={[0, 0.001, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[3.56, 3.585, 64]} />
+            <meshBasicMaterial color="#D4AF37" toneMapped={false} transparent opacity={0.85} />
+          </mesh>
 
-        <Car finish={finish} reduced={reduced} />
+          <ContactShadows
+            position={[0, 0, 0]}
+            opacity={0.62}
+            scale={13}
+            blur={tier.shadowBlur}
+            resolution={tier.shadowRes}
+            far={2.2}
+            color="#000000"
+          />
+
+          <Car finish={finish} reduced={reduced} />
+        </Suspense>
 
         <OrbitControls
           makeDefault
