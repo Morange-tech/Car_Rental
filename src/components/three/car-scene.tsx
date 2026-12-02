@@ -292,16 +292,17 @@ export function CarScene({ paint, onCreated }: { paint: string; onCreated?: () =
         onCreated={onCreated}
         aria-label="Interactive 3D model of an Aurelia Motors grand tourer"
       >
-        <fog attach="fog" args={["#09090b", 12, 26]} />
-
-        {/* Studio rig lights */}
-        <hemisphereLight args={["#c9d2de", "#0a0a0c", 0.35]} />
-        <directionalLight position={[5, 6.5, 4]} intensity={0.95} color="#fff4e0" />
-        <spotLight position={[-6.5, 3.4, -5]} angle={0.55} penumbra={1} intensity={190} color="#8fb0cc" />
-        <spotLight position={[5.5, 2.2, -6]} angle={0.6} penumbra={1} intensity={120} color="#e8c884" />
-
-        {/* Suspense boundary for async Drei environment & textures */}
+        {/* ONE Suspense boundary around EVERYTHING that renders in the 3D tree */}
         <Suspense fallback={null}>
+          <fog attach="fog" args={["#09090b", 12, 26]} />
+
+          {/* Studio rig lights */}
+          <hemisphereLight args={["#c9d2de", "#0a0a0c", 0.35]} />
+          <directionalLight position={[5, 6.5, 4]} intensity={0.95} color="#fff4e0" />
+          <spotLight position={[-6.5, 3.4, -5]} angle={0.55} penumbra={1} intensity={190} color="#8fb0cc" />
+          <spotLight position={[5.5, 2.2, -6]} angle={0.6} penumbra={1} intensity={120} color="#e8c884" />
+
+          {/* Procedural studio environment */}
           <Environment resolution={256} frames={1}>
             <color attach="background" args={["#09090b"]} />
             <Lightformer form="rect" intensity={3.4} position={[0, 5, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[7, 7, 1]} color="#fff6e8" />
@@ -333,18 +334,18 @@ export function CarScene({ paint, onCreated }: { paint: string; onCreated?: () =
           />
 
           <Car finish={finish} reduced={reduced} />
-        </Suspense>
 
-        <OrbitControls
-          makeDefault
-          target={[0, 0.52, 0]}
-          autoRotate={!reduced}
-          autoRotateSpeed={0.8}
-          enablePan={false}
-          enableZoom={false}
-          minPolarAngle={0.92}
-          maxPolarAngle={1.42}
-        />
+          <OrbitControls
+            makeDefault
+            target={[0, 0.52, 0]}
+            autoRotate={!reduced}
+            autoRotateSpeed={0.8}
+            enablePan={false}
+            enableZoom={false}
+            minPolarAngle={0.92}
+            maxPolarAngle={1.42}
+          />
+        </Suspense>
       </Canvas>
     </CanvasBoundary>
   );
