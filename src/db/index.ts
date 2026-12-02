@@ -28,3 +28,6 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 export const db = drizzle(pool, { schema });
+
+// car-rental-j738
+// DATABASE_URL=postgresql://neondb_owner:npg_hgI0KL5qpbVU@ep-summer-wave-bbaax2wd-pooler.c-15.us-east-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require
